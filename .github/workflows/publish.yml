@@ -1,0 +1,56 @@
+name: Publish to npm
+
+# Triggers on version tags (v0.1.0, etc.) + manual dispatch.
+# Uses npm provenance (OIDC) — no long-lived NPM_TOKEN needed IF the package
+# is scoped OR you've enabled trusted publishing on npmjs.com.
+# For unscoped (manav-sdk), we fall back to NPM_TOKEN.
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+
+concurrency:
+  group: publish-npm
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Build + publish to npm
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write # required for npm provenance
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          registry-url: "https://registry.npmjs.org"
+          cache: npm
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      - name: Verify tag matches package.json version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          TAG="${GITHUB_REF#refs/tags/v}"
+          PKG=$(node -p "require('./package.json').version")
+          SRC=$(grep -oE '"[0-9]+\.[0-9]+\.[0-9]+"' src/version.ts | tr -d '"' | head -1)
+          echo "tag=$TAG  package.json=$PKG  src/version.ts=$SRC"
+          if [ "$TAG" != "$PKG" ] || [ "$TAG" != "$SRC" ]; then
+            echo "::error::Tag / package.json / src/version.ts disagree — bump all three before tagging"
+            exit 1
+          fi
+
+      - name: Build
+        run: npm run build
+
+      - name: Publish
+        run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

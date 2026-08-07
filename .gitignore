@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build output
+dist/
+build/
+lib/
+*.tsbuildinfo
+
+# Tools
+.eslintcache
+.vitest-cache
+coverage/
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+
+# Env
+.env
+.env.local
+.env.*.local
+
+# Local scratch
+openapi.json
+openapi.yaml
+scratch/
+
+# npm
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.npm
